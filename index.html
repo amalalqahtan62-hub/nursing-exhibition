@@ -487,8 +487,8 @@ pv.addEventListener('pointerup',up);pv.addEventListener('pointercancel',up);
 
 // الدخول
 $('go').disabled=false;$('go').textContent='الدخول إلى المعرض';
-/* background music: starts with the enter button, ducks while a poster is open */
-const BGM={el:$('bgm'),ctx:null,g:null,muted:false,base:.42,duck:.12};
+/* background music: starts with the enter button, same level in the hall and on a poster */
+const BGM={el:$('bgm'),ctx:null,g:null,muted:false,base:.42,duck:.42};
 function bgmLevel(){return BGM.muted?0:(document.body.classList.contains('focus')?BGM.duck:BGM.base);}
 function bgmRamp(v,s){if(!BGM.g)return;const t=BGM.ctx.currentTime;BGM.g.gain.cancelScheduledValues(t);BGM.g.gain.setValueAtTime(BGM.g.gain.value,t);BGM.g.gain.linearRampToValueAtTime(v,t+s);}
 function bgmStart(){try{const AC=window.AudioContext||window.webkitAudioContext;
