@@ -54,7 +54,7 @@ body.focus .top,body.focus .strip,body.focus .hint{opacity:0;pointer-events:none
 .tip{position:fixed;z-index:4;pointer-events:none;padding:6px 14px;border-radius:12px;font-family:GB;font-size:14px;color:#fff;opacity:0;transform:translate(-50%,-130%);transition:opacity .15s;white-space:nowrap}
 </style>
 <style>
-#snd{position:fixed;left:clamp(14px,2.4vw,26px);bottom:clamp(14px,2.4vw,26px);z-index:20;width:48px;height:48px;border-radius:50%;display:none;align-items:center;justify-content:center;color:#fff;transition:opacity .3s}
+#snd{position:fixed;left:clamp(14px,2.4vw,26px);bottom:calc(clamp(14px,2.4vw,26px) + 72px);z-index:20;width:48px;height:48px;border-radius:50%;display:none;align-items:center;justify-content:center;color:#fff;transition:opacity .3s}
 #snd.on{display:flex}
 #snd svg{width:22px;height:22px}
 #snd .w{transition:opacity .25s}
@@ -62,6 +62,8 @@ body.focus .top,body.focus .strip,body.focus .hint{opacity:0;pointer-events:none
 #snd .m{opacity:0;transition:opacity .25s}
 #snd.muted .m{opacity:1}
 #snd:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+body.focus #snd{top:22px;bottom:auto;left:80px}
+@media (max-width:600px){.hint{padding:0 72px}}
 </style>
 <audio id="bgm" src="museum.mp3" loop preload="auto"></audio>
 <button id="snd" class="glass" aria-label="كتم الموسيقى" title="الموسيقى"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
@@ -74,7 +76,7 @@ body.focus .top,body.focus .strip,body.focus .hint{opacity:0;pointer-events:none
 body.focus #fo{opacity:1;pointer-events:auto}
 .pv{position:relative;height:100%;max-height:calc(100vh - 140px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px;touch-action:none;cursor:zoom-in}
 .pv.z{cursor:grab}
-.pv img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 0 0 2px rgba(143,211,244,.35),0 40px 90px rgba(0,0,0,.6),0 0 120px rgba(59,170,128,.25);transform-origin:center;transition:transform .25s;user-select:none;-webkit-user-drag:none}
+.pv img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 0 0 2px rgba(143,211,244,.35),0 40px 90px rgba(0,0,0,.6),0 0 120px rgba(59,170,128,.25);transform-origin:center;user-select:none;-webkit-user-drag:none}
 .pv.drag img{transition:none}
 .zm{position:absolute;bottom:12px;left:12px;display:flex;gap:6px}
 .zm button,.nb{width:46px;height:46px;border-radius:50%;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}
@@ -157,7 +159,8 @@ const POSTERS = [
 "supervisor": "Dr. Aida Alqarni • Dr. Mervat Moustafa",
 "abstract": "To assess AI knowledge, attitudes and perceived readiness to use AI in clinical practice among undergraduate nursing students at King Khalid University, Abha, and examine relationships among these variables.",
 "img": "p01.jpg",
-"thumb": "t01.jpg"
+"thumb": "t01.jpg",
+"hi": "h01.jpg"
 },
 {
 "title": "The Relationship Between AI Tool Usage and Critical Thinking Skills Among Undergraduate Nursing Students",
@@ -165,7 +168,8 @@ const POSTERS = [
 "supervisor": "Dr. Loren Toryano Stadela • Dr. Enas Awni Hamed",
 "abstract": "To examine the relationship between academic AI tool usage and self-assessed critical-thinking skills among undergraduate nursing students at the College of Nursing, Abha, King Khalid University.",
 "img": "p02.jpg",
-"thumb": "t02.jpg"
+"thumb": "t02.jpg",
+"hi": "h02.jpg"
 },
 {
 "title": "Academic Burnout and Its Association with Academic Engagement among Undergraduate Nursing Students at the College of Nursing, King Khalid University, Abha",
@@ -173,7 +177,8 @@ const POSTERS = [
 "supervisor": "Dr. Reem Hamidi Al-Alawi",
 "abstract": "To assess academic burnout, academic engagement and their association among undergraduate nursing students at King Khalid University, Abha.",
 "img": "p03.jpg",
-"thumb": "t03.jpg"
+"thumb": "t03.jpg",
+"hi": "h03.jpg"
 },
 {
 "title": "Predictors of Academic and Clinical Stress Among Nursing Students at the College of Nursing, King Khalid University",
@@ -181,7 +186,8 @@ const POSTERS = [
 "supervisor": "Prof. Sahar Hamdy El Sayed",
 "abstract": "To assess academic and clinical stress and identify their statistical predictors among undergraduate nursing students at KKU, Abha.",
 "img": "p04.jpg",
-"thumb": "t04.jpg"
+"thumb": "t04.jpg",
+"hi": "h04.jpg"
 },
 {
 "title": "The Relationship Between Academic Stress and Sleep Quality Among Undergraduate Nursing Students",
@@ -189,7 +195,8 @@ const POSTERS = [
 "supervisor": "Dr. Aida Alqarni • Dr. Mervat Moustafa",
 "abstract": "To examine the relationship between academic stress and sleep quality among undergraduate nursing students.",
 "img": "p05.jpg",
-"thumb": "t05.jpg"
+"thumb": "t05.jpg",
+"hi": "h05.jpg"
 },
 {
 "title": "The Relationship Between Nursing Students’ Attitudes Toward Scientific Research and Their Academic Self-Efficacy at the College of Nursing, Abha, King Khalid University",
@@ -197,7 +204,8 @@ const POSTERS = [
 "supervisor": "Prof. Sahar Hamdy El Sayed",
 "abstract": "To assess the relationship between nursing students’ attitudes toward scientific research and their academic self-efficacy.",
 "img": "p06.jpg",
-"thumb": "t06.jpg"
+"thumb": "t06.jpg",
+"hi": "h06.jpg"
 },
 {
 "title": "Awareness and Acceptance of Telehealth Services among Nursing Students",
@@ -205,7 +213,8 @@ const POSTERS = [
 "supervisor": "Dr. REEM HAMEEDI YASEEN ALALOWI",
 "abstract": "To assess awareness and acceptance of telehealth services among undergraduate nursing students at King Khalid University.",
 "img": "p07.jpg",
-"thumb": "t07.jpg"
+"thumb": "t07.jpg",
+"hi": "h07.jpg"
 },
 {
 "title": "Fear of Making Clinical Errors and Its Relationship with Clinical Confidence Among Nursing Students at the College of Nursing, Abha, King Khalid University",
@@ -213,7 +222,8 @@ const POSTERS = [
 "supervisor": "Dr. Reem Humaidi Yaseen Al-Alawi",
 "abstract": "To examine the relationship between fear of making clinical errors and perceived clinical confidence among undergraduate nursing students at the College of Nursing, Abha, KKU.",
 "img": "p08.jpg",
-"thumb": "t08.jpg"
+"thumb": "t08.jpg",
+"hi": "h08.jpg"
 },
 {
 "title": "Perceptions of Interprofessional Education and Readiness for Interprofessional Collaboration Among Undergraduate Nursing Students at the College of Nursing, Abha, King Khalid University",
@@ -221,7 +231,8 @@ const POSTERS = [
 "supervisor": "Dr. Enas Awni Hamed Assaf • Dr. Sahar Mahmoud Abdullah Hashem",
 "abstract": "To assess perceived IPE value and self-reported readiness for interprofessional collaboration and examine their association.",
 "img": "p09.jpg",
-"thumb": "t09.jpg"
+"thumb": "t09.jpg",
+"hi": "h09.jpg"
 },
 {
 "title": "Knowledge and Attitudes Toward Medication Error Reporting Among Undergraduate Nursing Students",
@@ -229,7 +240,8 @@ const POSTERS = [
 "supervisor": "Dr. Enas Awni Hamed Assaf • Dr. Lorraine",
 "abstract": "To assess reporting-related knowledge, attitudes and stated willingness to report medication errors among eligible female undergraduate nursing students at KKU, College of Nursing–Abha.",
 "img": "p10.jpg",
-"thumb": "t10.jpg"
+"thumb": "t10.jpg",
+"hi": "h10.jpg"
 },
 {
 "title": "Effectiveness of Mobile Game-Based Learning in Enhancing Nursing Students’ Knowledge and Performance in Applying Infection Prevention and Control Measures at the College of Nursing, Abha, King Khalid University",
@@ -237,7 +249,8 @@ const POSTERS = [
 "supervisor": "Prof. Sahar Hamdi El Sayed",
 "abstract": "To assess the effectiveness of mobile game-based learning in improving nursing students’ knowledge and performance in applying infection prevention and control measures.",
 "img": "p11.jpg",
-"thumb": "t11.jpg"
+"thumb": "t11.jpg",
+"hi": "h11.jpg"
 },
 {
 "title": "Awareness of Professional Boundaries in Social Media Communication Among Nursing Students at King Khalid University",
@@ -245,7 +258,8 @@ const POSTERS = [
 "supervisor": "Dr. Enas Awni Assaf • Dr. Sahar Mahmoud Hashem",
 "abstract": "To assess awareness of professional boundaries in social media communication and examine associations with selected personal, academic and social media use characteristics.",
 "img": "p12.jpg",
-"thumb": "t12.jpg"
+"thumb": "t12.jpg",
+"hi": "h12.jpg"
 },
 {
 "title": "Factors Associated with Psychological Stress Among Patients Requiring Long-Term Care in Abha",
@@ -253,7 +267,8 @@ const POSTERS = [
 "supervisor": "Dr. Sahar Mahmoud Abdullah • Dr. Enas Awni Hamed Assaf",
 "abstract": "To assess psychological stress and examine its association with selected socioeconomic, caregiving and clinical characteristics among adults requiring long-term care in Abha.",
 "img": "p13.jpg",
-"thumb": "t13.jpg"
+"thumb": "t13.jpg",
+"hi": "h13.jpg"
 },
 {
 "title": "The Relationship Between Self-Directed Learning Readiness and Academic Performance Among Nursing Students",
@@ -261,7 +276,8 @@ const POSTERS = [
 "supervisor": "Dr. Loren Toryano Stadela • Dr. Enas Awni Hamed",
 "abstract": "To examine the relationship between self-directed learning readiness and academic performance among undergraduate nursing students at King Khalid University.",
 "img": "p14.jpg",
-"thumb": "t14.jpg"
+"thumb": "t14.jpg",
+"hi": "h14.jpg"
 },
 {
 "title": "Nursing Students’ Perceptions of Virtual Simulation as a Learning Strategy for Clinical Skills Development",
@@ -269,7 +285,8 @@ const POSTERS = [
 "supervisor": "Dr. Aida Sand Alqarni • Dr. Mervat Mostafa",
 "abstract": "To assess nursing students’ perceptions of virtual simulation as a learning strategy for clinical skills development at the College of Nursing, King Khalid University.",
 "img": "p15.jpg",
-"thumb": "t15.jpg"
+"thumb": "t15.jpg",
+"hi": "h15.jpg"
 }
 ];
 const N = POSTERS.length;
@@ -450,7 +467,7 @@ function fill(i){
   $('fnum').textContent=`Poster ${String(i+1).padStart(2,'0')} of ${N}`;
   $('ftitle').textContent=p.title;const tag=(el,t)=>{el.replaceChildren(...t.split(/\s*•\s*/).filter(Boolean).map(n=>{const sp=document.createElement('span');sp.textContent=n;return sp;}));};tag($('fst'),p.students);tag($('fsu'),p.supervisor);$('fab').textContent=p.abstract;
   $('fnote').textContent=p.sample?'Sample placeholder.':'';
-  const full=p.img,th=p.thumb||srcURL(i);$('pimg').src=FULL[i]?full:th;if(full&&!FULL[i]){const im=new Image();im.onload=()=>{FULL[i]=1;if(cur===i)$('pimg').src=full;};im.src=full;}$('pimg').alt='الملصق رقم '+(i+1)+': '+p.title;resetZoom();
+  const full=p.img,th=p.thumb||srcURL(i);$('pimg').src=FULL[i]?full:th;if(full&&!FULL[i]){const im=new Image();im.onload=()=>{FULL[i]=1;if(cur===i&&!$('pimg').dataset.hi)$('pimg').src=full;};im.src=full;}$('pimg').alt='الملصق رقم '+(i+1)+': '+p.title;resetZoom();
   document.querySelectorAll('#strip button').forEach((b,k)=>b.classList.toggle('on',k===i));
 }
 function open(i){whoosh(1);
@@ -470,8 +487,16 @@ addEventListener('keydown',e=>{if(mode==='focus'){if(e.key==='Escape')close();if
 
 // تكبير الملصق
 const pv=$('pv'),pim=$('pimg');let z=1,tx=0,ty=0,pd=null,pinch=null;
-function apply(){pim.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;pv.classList.toggle('z',z>1);}
-function resetZoom(){z=1;tx=ty=0;apply();}
+let bw=0,bh=0,HI={};
+function apply(){
+  if(z>1){if(!bw){pim.style.width='';pim.style.height='';pim.style.maxWidth='';pim.style.maxHeight='';const r=pim.getBoundingClientRect();bw=r.width;bh=r.height;}
+    pim.style.maxWidth='none';pim.style.maxHeight='none';pim.style.flexShrink='0';pim.style.width=(bw*z)+'px';pim.style.height=(bh*z)+'px';hiRes();}
+  else{bw=bh=0;pim.style.width='';pim.style.height='';pim.style.maxWidth='';pim.style.maxHeight='';}
+  pim.style.transform=`translate(${tx}px,${ty}px)`;pv.classList.toggle('z',z>1);}
+function hiRes(){const p=POSTERS[cur];if(!p||!p.hi||pim.dataset.hi===p.hi)return;const i=cur;
+  if(HI[i]){pim.src=p.hi;pim.dataset.hi=p.hi;return;}
+  const im=new Image();im.onload=()=>{HI[i]=1;if(cur===i&&z>1){pim.src=p.hi;pim.dataset.hi=p.hi;}};im.src=p.hi;}
+function resetZoom(){z=1;tx=ty=0;pim.dataset.hi='';apply();}
 function zoomBy(f){z=Math.min(5,Math.max(1,z*f));if(z===1){tx=ty=0}apply();}
 $('zi').onclick=e=>{e.stopPropagation();zoomBy(1.5)};$('zo').onclick=e=>{e.stopPropagation();zoomBy(1/1.5)};
 pv.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15);},{passive:false});
