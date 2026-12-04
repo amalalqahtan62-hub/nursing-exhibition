@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المعرض الافتراضي</title>
+<style>
+/* VOICE: هادئ وطبي وراقٍ
+   IDEA: قاعة عرض دائرية في مستشفى، الملصقات على جدار مقوّس وخط نبض يمشي حولها
+   PICTURE: مشهد ثلاثي الأبعاد يملأ الشاشة
+   COLOUR and TYPE: كحلي #0B1726، أخضر #3BAA80، سماوي #8FD3F4، خط غروب نستعليق
+   LAYOUT: المشهد كامل الشاشة، العنوان فوق، شريط الأرقام تحت، ولوحة التفاصيل فوق المشهد */
+@font-face{font-family:GB;src:url(GB.otf)}
+@font-face{font-family:GR;src:url(GR.otf)}
+@font-face{font-family:GL;src:url(GL.otf)}
+:root{color-scheme:dark;--bg:#0B1726;--ink:#E3ECF1;--mut:#9FB2C1;--g:#3BAA80;--lg:#9BE3C4;--b:#8FD3F4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.6 GR,Tahoma,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.grad{background:linear-gradient(100deg,#fff 10%,var(--lg) 55%,var(--b) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 60%);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:filter .35s}
+#c{will-change:filter}
+body.focus #c{filter:blur(6px) brightness(.42)}
+.top{position:fixed;top:0;left:0;right:0;background:linear-gradient(rgba(8,19,34,.85),rgba(8,19,34,.55) 60%,rgba(8,19,34,0));display:flex;justify-content:space-between;align-items:flex-start;padding:clamp(14px,3vw,30px) clamp(16px,3.4vw,44px);pointer-events:none;z-index:3;transition:opacity .4s}
+.ttl b{display:block;font-family:GB;font-weight:normal;font-size:clamp(24px,3.2vw,40px);line-height:1.35;padding-inline-end:6px}
+.ttl span{font-size:clamp(13px,1.4vw,18px);color:#C9D6DE}
+.logos{display:flex;align-items:center;gap:14px}
+.logos img{height:clamp(34px,4.6vw,58px);width:auto}
+.logos i{width:1px;height:clamp(28px,3.6vw,46px);background:rgba(255,255,255,.35)}
+body.focus .top,body.focus .strip,body.focus .hint{opacity:0;pointer-events:none}
+</style>
+<canvas id="c" aria-label="قاعة المعرض الافتراضي"></canvas>
+<div class="top">
+  <div class="ttl"><b class="grad">المعرض الافتراضي</b><span>الملصقات العلمية لمشاريع الطالبات</span></div>
+  <div class="logos"><img src="kku-white.png" alt="جامعة الملك خالد"><i></i><img src="nursing-white.png" alt="كلية التمريض بأبها"></div>
+</div>
+
+<style>
+.strip{position:fixed;left:0;right:0;bottom:clamp(14px,2.4vw,26px);display:flex;justify-content:center;z-index:3;transition:opacity .4s}
+.strip nav{display:flex;gap:6px;padding:8px;border-radius:40px;overflow-x:auto;max-width:calc(100vw - 24px);scrollbar-width:none}
+.strip nav::-webkit-scrollbar{display:none}
+.strip button{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid transparent;background:transparent;font-family:GB;font-size:15px;color:#C9D6DE;direction:ltr;transition:background .2s,color .2s,border-color .2s}
+.strip button:hover,.strip button.on{background:rgba(59,170,128,.22);color:#fff;border-color:rgba(155,227,196,.5)}
+.strip button:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.hint{position:fixed;left:0;right:0;bottom:calc(clamp(14px,2.4vw,26px) + 74px);text-align:center;font-size:15px;color:#C9D6DE;z-index:3;pointer-events:none;transition:opacity .4s}
+.tip{position:fixed;z-index:4;pointer-events:none;padding:6px 14px;border-radius:12px;font-family:GB;font-size:14px;color:#fff;opacity:0;transform:translate(-50%,-130%);transition:opacity .15s;white-space:nowrap}
+</style>
+<p class="hint" id="hint">اختر أي ملصق لعرضه، أو اسحب لتتجول في القاعة</p>
+<div class="strip"><nav class="glass" id="strip" aria-label="أرقام الملصقات"></nav></div>
+<div class="tip glass" id="tip"></div>
+
+<style>
+#fo{position:fixed;inset:0;z-index:5;will-change:opacity;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,60px);padding:clamp(70px,8vh,96px) clamp(80px,8vw,120px) clamp(30px,5vh,60px);opacity:0;pointer-events:none;transition:opacity .3s}
+body.focus #fo{opacity:1;pointer-events:auto}
+.pv{position:relative;height:100%;max-height:calc(100vh - 140px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px;touch-action:none;cursor:zoom-in}
+.pv.z{cursor:grab}
+.pv img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 0 0 2px rgba(143,211,244,.35),0 40px 90px rgba(0,0,0,.6),0 0 120px rgba(59,170,128,.25);transform-origin:center;transition:transform .25s;user-select:none;-webkit-user-drag:none}
+.pv.drag img{transition:none}
+.zm{position:absolute;bottom:12px;left:12px;display:flex;gap:6px}
+.zm button,.nb{width:46px;height:46px;border-radius:50%;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}
+.pan{display:flex;flex-direction:column;gap:14px;max-height:100%;overflow-y:auto;padding:4px}
+.chip{align-self:flex-start;font-family:GB;font-size:14px;letter-spacing:.02em;color:var(--lg);padding:5px 16px;border-radius:30px;border:1px solid rgba(155,227,196,.45);background:rgba(255,255,255,.05)}
+.pt{font-family:GB;font-size:clamp(22px,2.4vw,34px);line-height:1.5;color:#fff}
+.box{padding:16px 20px;border-radius:18px;display:flex;flex-direction:column;gap:4px}
+.box .l{font-family:GB;font-size:14px;color:var(--g)}
+.box .v{font-size:16px;line-height:1.8;color:#E3ECF1}
+.nb{position:fixed;z-index:6}
+.nb:focus-visible,.zm button:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+#x{top:22px;left:22px}
+#nx{top:50%;left:22px;transform:translateY(-50%)}
+#pr{top:50%;right:22px;transform:translateY(-50%)}
+.note{font-size:13px;color:var(--mut)}
+.names{display:flex;flex-wrap:wrap;gap:8px 8px;margin-top:4px}
+.names span{padding:4px 12px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:14.5px;line-height:1.5;color:#E3ECF1;white-space:nowrap}
+@media (max-width:820px),(orientation:portrait){
+ #fo{grid-template-columns:1fr;grid-template-rows:minmax(0,1.15fr) auto;padding:70px 16px 16px;gap:14px;align-items:stretch}
+ .pv{max-height:none}
+ .pan{max-height:38vh}
+ #nx,#pr{top:auto;bottom:18px;transform:none}
+ #nx{left:16px}#pr{right:16px}
+ .pan{padding-bottom:62px}
+}
+</style>
+<section id="fo" aria-hidden="true" aria-live="polite">
+  <div class="pv" id="pv"><img id="pimg" alt=""><div class="zm"><button class="glass" id="zi" aria-label="تكبير">+</button><button class="glass" id="zo" aria-label="تصغير">−</button></div></div>
+  <div class="pan" dir="ltr" lang="en">
+    <span class="chip" id="fnum"></span>
+    <p class="pt" id="ftitle"></p>
+    <div class="box glass"><p class="l">Students</p><p class="v names" id="fst"></p></div>
+    <div class="box glass"><p class="l">Supervision</p><p class="v names" id="fsu"></p></div>
+    <div class="box glass"><p class="l">Aim of the Study</p><p class="v" id="fab"></p></div>
+    <p class="note" id="fnote"></p>
+  </div>
+</section>
+<button class="nb glass" id="x" aria-label="إغلاق" style="display:none">✕</button>
+<button class="nb glass" id="pr" aria-label="الملصق السابق" style="display:none">›</button>
+<button class="nb glass" id="nx" aria-label="الملصق التالي" style="display:none">‹</button>
+
+<style>
+#intro{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;
+ background:radial-gradient(60vw 50vh at 30% 60%,rgba(59,170,128,.22),rgba(11,23,38,0) 70%),radial-gradient(60vw 60vh at 100% 110%,rgba(24,67,136,.5),rgba(11,23,38,0) 70%),var(--bg);transition:opacity .9s,visibility .9s}
+#intro.gone{opacity:0;visibility:hidden}
+#intro .logos{margin-bottom:10px}
+#intro .logos img{height:clamp(48px,7vw,78px)}
+#intro h1{margin:0;font-family:GB;font-weight:normal;font-size:clamp(40px,7vw,84px);line-height:1.3;padding:0 8px}
+#intro p{font-size:clamp(16px,2vw,22px);color:#C9D6DE}
+#intro svg{width:min(720px,90vw);height:70px;margin:6px 0}
+#intro path{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 2.2s .3s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#go{margin-top:10px;min-height:52px;padding:10px 34px;border-radius:40px;font-family:GB;font-size:18px;border:1px solid rgba(155,227,196,.6);background:linear-gradient(100deg,rgba(59,170,128,.35),rgba(17,154,215,.25));color:#fff}
+#go:hover{background:linear-gradient(100deg,rgba(59,170,128,.55),rgba(17,154,215,.4))}
+#go:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+#go[disabled]{opacity:.6;cursor:progress}
+</style>
+<div id="intro">
+  <div class="logos"><img src="kku-white.png" alt="جامعة الملك خالد"><i></i><img src="nursing-white.png" alt="كلية التمريض بأبها"></div>
+  <h1 class="grad">المعرض الافتراضي</h1>
+  <p>الملصقات العلمية لمشاريع الطالبات · يوم البحث العلمي 2026</p>
+  <svg viewBox="0 0 720 70" aria-hidden="true"><defs><linearGradient id="ig" x1="1" x2="0"><stop offset="0" stop-color="#3BAA80" stop-opacity=".1"/><stop offset=".5" stop-color="#3BAA80"/><stop offset="1" stop-color="#8FD3F4"/></linearGradient></defs><path d="M720 40 H420 l-12 -8 l-10 8 h-16 l-9 12 l-14 -46 l-15 58 l-10 -24 h-20 l-13 -10 l-12 10 H0" fill="none" stroke="url(#ig)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <button id="go" disabled>جارٍ تجهيز القاعة…</button>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {Reflector} from 'three/addons/objects/Reflector.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+{
+/* ---------- بيانات الملصقات (مستخرجة من ملفات الملصقات نفسها) ---------- */
+const POSTERS = [
+{
+"title": "Nursing Students’ Knowledge, Attitudes, and Readiness to Use Artificial Intelligence in Clinical Practice",
+"students": "Aryam Al-Shehri • Asma Mohammed Falah • Alhan Yahya Asiri • Amjad Masoud Al-Qahtani • Amal Rafi Al-Shahrani • Jana Al-Asmari • Joud Abdullah Asiri • Jory Fahad Al-Osaimi • Razan Mohammed Subaykhi • Raghad Jaber Al-Qahtani",
+"supervisor": "Dr. Aida Alqarni • Dr. Mervat Moustafa",
+"abstract": "To assess AI knowledge, attitudes and perceived readiness to use AI in clinical practice among undergraduate nursing students at King Khalid University, Abha, and examine relationships among these variables.",
+"img": "p01.jpg",
+"thumb": "t01.jpg"
+},
+{
+"title": "The Relationship Between AI Tool Usage and Critical Thinking Skills Among Undergraduate Nursing Students",
+"students": "Lama Mushabbab Al Nahi • Renad Asiri • Ghala Saad Ali • Sundus Alahmari • Sulaf Debwan • Alaa Zafer Alfrwan • Lama Mohammed Asiri • Roaa Ibrahim Asiri • Angham Essa • Ghala Alserhani",
+"supervisor": "Dr. Loren Toryano Stadela • Dr. Enas Awni Hamed",
+"abstract": "To examine the relationship between academic AI tool usage and self-assessed critical-thinking skills among undergraduate nursing students at the College of Nursing, Abha, King Khalid University.",
+"img": "p02.jpg",
+"thumb": "t02.jpg"
+},
+{
+"title": "Academic Burnout and Its Association with Academic Engagement among Undergraduate Nursing Students at the College of Nursing, King Khalid University, Abha",
+"students": "Amal Abdulaziz Alsherhri • Shahad Mohammed Ali • Yara Ali Alqahtani • Rana Salem Alshehri • Jana Hassan • Arwa Saeed Alasmari • Reuf Ali Al Mushafi • Layan Yahya Alashrifi • Jawhrah Aide • Deema Ahmad",
+"supervisor": "Dr. Reem Hamidi Al-Alawi",
+"abstract": "To assess academic burnout, academic engagement and their association among undergraduate nursing students at King Khalid University, Abha.",
+"img": "p03.jpg",
+"thumb": "t03.jpg"
+},
+{
+"title": "Predictors of Academic and Clinical Stress Among Nursing Students at the College of Nursing, King Khalid University",
+"students": "Ahad Ali Asiri • Noura hussin alshahrani • Lara Turki AlQarni • Renad yahya Alogran • Norah Hassan Al-barqi • Raghad Safar Alahmari • Lenah Ali Abdullah • Saja Salem AL Nasher • Shahad Mubarak • Aisha Al-Asmari • Nada Muryif Alribi • Asayil Mohammad alqarni • Rimas Abdullah • Amal Saeed Safar • Fatima Ali Alqahtani",
+"supervisor": "Prof. Sahar Hamdy El Sayed",
+"abstract": "To assess academic and clinical stress and identify their statistical predictors among undergraduate nursing students at KKU, Abha.",
+"img": "p04.jpg",
+"thumb": "t04.jpg"
+},
+{
+"title": "The Relationship Between Academic Stress and Sleep Quality Among Undergraduate Nursing Students",
+"students": "Sharifah Hassan Asiri • Raneem Obaid Alahmari • Ryof Hady Asiri • Ghala Saeed Mudawi • Suha Ali Alshehri • Rahaf Jubran Ali • Rifal Ibrahim Alshurayhi • Ghala Abdullah Alqahtani • Ohud Ali Alsaiari • Sarah Safar Saeed",
+"supervisor": "Dr. Aida Alqarni • Dr. Mervat Moustafa",
+"abstract": "To examine the relationship between academic stress and sleep quality among undergraduate nursing students.",
+"img": "p05.jpg",
+"thumb": "t05.jpg"
+},
+{
+"title": "The Relationship Between Nursing Students’ Attitudes Toward Scientific Research and Their Academic Self-Efficacy at the College of Nursing, Abha, King Khalid University",
+"students": "Rana Yahay • Remas Ayed • Retaj Saad • Retaj Fauzi • Asayil Ibrahim • Yara Abdo • Rawabi Saeed • Reham Awad • Wateen Musharraf • Nada Hamed Alammari • Elham Sulaiman Ahmad • Hajar Obaid Ali Al Alsaraiha • Aljory Abdullah Asiri • Satrah Jaber Alqahtani • Amjad Ghrman",
+"supervisor": "Prof. Sahar Hamdy El Sayed",
+"abstract": "To assess the relationship between nursing students’ attitudes toward scientific research and their academic self-efficacy.",
+"img": "p06.jpg",
+"thumb": "t06.jpg"
+},
+{
+"title": "Awareness and Acceptance of Telehealth Services among Nursing Students",
+"students": "Yara Saeed Sarhan • Bayan Abdullah Alshahrani • Jana Ali Alqhtani • Layan Hassan Alshahri • Areej Awad • Fajer Saeed Alamri • Melaf Saeed Alamri • Ghaid Ali Asseri • Wejdan Jubran altalidi",
+"supervisor": "Dr. REEM HAMEEDI YASEEN ALALOWI",
+"abstract": "To assess awareness and acceptance of telehealth services among undergraduate nursing students at King Khalid University.",
+"img": "p07.jpg",
+"thumb": "t07.jpg"
+},
+{
+"title": "Fear of Making Clinical Errors and Its Relationship with Clinical Confidence Among Nursing Students at the College of Nursing, Abha, King Khalid University",
+"students": "Waad Yahya Saeed • Sadeem Saad Alahmari • Ghala Mubashir Alasiri • Renad Mohammed Al zaid • Shahad Ahmed Alqahtani • Shudun Abdulrahman • Rihad Ali Hamad • Athary Mohamed • Roba Abdullah Ali Asiri • Raghad Abdullah",
+"supervisor": "Dr. Reem Humaidi Yaseen Al-Alawi",
+"abstract": "To examine the relationship between fear of making clinical errors and perceived clinical confidence among undergraduate nursing students at the College of Nursing, Abha, KKU.",
+"img": "p08.jpg",
+"thumb": "t08.jpg"
+},
+{
+"title": "Perceptions of Interprofessional Education and Readiness for Interprofessional Collaboration Among Undergraduate Nursing Students at the College of Nursing, Abha, King Khalid University",
+"students": "Reaam Ahmed Al-Maqsoudi • Dana Abdullah Al-Qahtani • Layan Fayez Al-Shehri • Ghala Ali Al-Shehri • Ghala Saeed Al-Shahrani • Abrar Ayed Al-Shahrani • Hadeel Yahya Asiri • Mazoon Hamad Al-Qahtani • Ghala Saleh Dera • Yasmeen Meteb Al-Qahtani",
+"supervisor": "Dr. Enas Awni Hamed Assaf • Dr. Sahar Mahmoud Abdullah Hashem",
+"abstract": "To assess perceived IPE value and self-reported readiness for interprofessional collaboration and examine their association.",
+"img": "p09.jpg",
+"thumb": "t09.jpg"
+},
+{
+"title": "Knowledge and Attitudes Toward Medication Error Reporting Among Undergraduate Nursing Students",
+"students": "Mzoon Abdullah Ahmed • Sarah Mohammed • Shaden Ibraahim • Raghad Ibrahim Asiri • Layan Abdullah Alshahrani • Sharifah Ayedh ali • Reman Jaber Alamri • Norah Abdurhman • Saja Hassan Ali • Ghadi Zayed Asiri",
+"supervisor": "Dr. Enas Awni Hamed Assaf • Dr. Lorraine",
+"abstract": "To assess reporting-related knowledge, attitudes and stated willingness to report medication errors among eligible female undergraduate nursing students at KKU, College of Nursing–Abha.",
+"img": "p10.jpg",
+"thumb": "t10.jpg"
+},
+{
+"title": "Effectiveness of Mobile Game-Based Learning in Enhancing Nursing Students’ Knowledge and Performance in Applying Infection Prevention and Control Measures at the College of Nursing, Abha, King Khalid University",
+"students": "Amnah Raed Shuaeel Alshahrani • Rola Sami Halawi • Jana Saeed Alahmari • Shumoukh Abdullah Alshahrani • Sharifah Ali Alhussein Al Ambali • Renad Salem Saeed Asiri • Lama Saeed Mousa Al Hafez • Saja Mohammed • Razan Ibrahim • Reema Hassan Alghamdi • Najla Mohammed Alsalami • Nouf Ali Mueed Sharman • Yara Ahmed Mohammed Asiri • Haifa Ayed Mueed • Ebtihal Saeed",
+"supervisor": "Prof. Sahar Hamdi El Sayed",
+"abstract": "To assess the effectiveness of mobile game-based learning in improving nursing students’ knowledge and performance in applying infection prevention and control measures.",
+"img": "p11.jpg",
+"thumb": "t11.jpg"
+},
+{
+"title": "Awareness of Professional Boundaries in Social Media Communication Among Nursing Students at King Khalid University",
+"students": "Wasan Alasiri • Rana Ali Alshahri • Asma Saad • Haya Nasser Alshahrani • Alaa Abdullah Alqarni • Aseel Abdullah • Reef Mastur • Raghad Nasser Alshahrani • Almaha Saleh • Aryam Saud",
+"supervisor": "Dr. Enas Awni Assaf • Dr. Sahar Mahmoud Hashem",
+"abstract": "To assess awareness of professional boundaries in social media communication and examine associations with selected personal, academic and social media use characteristics.",
+"img": "p12.jpg",
+"thumb": "t12.jpg"
+},
+{
+"title": "Factors Associated with Psychological Stress Among Patients Requiring Long-Term Care in Abha",
+"students": "Mozon Alqahtani • Jori Raja Abdullah • Raghad Abdullah • Atyaf Ali • Raghad ALsuqor • Layan Edrees • Aljouri Abdullrhman • Mariam Alharthy • Fajr Alshmrani • Dareen Awad",
+"supervisor": "Dr. Sahar Mahmoud Abdullah • Dr. Enas Awni Hamed Assaf",
+"abstract": "To assess psychological stress and examine its association with selected socioeconomic, caregiving and clinical characteristics among adults requiring long-term care in Abha.",
+"img": "p13.jpg",
+"thumb": "t13.jpg"
+},
+{
+"title": "The Relationship Between Self-Directed Learning Readiness and Academic Performance Among Nursing Students",
+"students": "Raghad Ahmed Nasser • Shahd Ahmed Alasmari • Raghad Ahmed Mofareh • Reema Mohammed • Arwa Mohammed Alsrhani • Noura Salman Alfaifi • Ghala Ali Asiri • Salehah Alshahrani • Leena Mesfer Alwadai • Ruba Hassan • Lina Masfer Alqahtani",
+"supervisor": "Dr. Loren Toryano Stadela • Dr. Enas Awni Hamed",
+"abstract": "To examine the relationship between self-directed learning readiness and academic performance among undergraduate nursing students at King Khalid University.",
+"img": "p14.jpg",
+"thumb": "t14.jpg"
+},
+{
+"title": "Nursing Students’ Perceptions of Virtual Simulation as a Learning Strategy for Clinical Skills Development",
+"students": "Layan Abdullah Alqahtani • Noura Mohammed Asiri • Nora Faraj Alshahrani • Nuha Ahmed Asiri • Leen Rathwan Zamil • Melaf Abdullah • Lara Mohammed Alasiri • Fajr Mubarak Alshahrni • Wissal Ahmed Alamri • Yara Hamoud Alahmari • Nora Mohammed Al-Mutairi",
+"supervisor": "Dr. Aida Sand Alqarni • Dr. Mervat Mostafa",
+"abstract": "To assess nursing students’ perceptions of virtual simulation as a learning strategy for clinical skills development at the College of Nursing, King Khalid University.",
+"img": "p15.jpg",
+"thumb": "t15.jpg"
+}
+];
+const N = POSTERS.length;
+const $ = id => document.getElementById(id);
+const esc = s => String(s);
+const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 760;
+
+await Promise.all(['GB','GR','GL'].map(f=>document.fonts.load(`40px ${f}`))).catch(()=>{});
+
+/* ---------- صورة الملصق (نموذج مؤقت إذا ما فيه صورة) ---------- */
+function sampleCanvas(n){
+  const c=document.createElement('canvas');c.width=1000;c.height=1414;const x=c.getContext('2d');
+  const hc=['#1F6F8B','#2E8B74','#184388','#119AD7','#3BAA80'][n%5];
+  x.fillStyle='#F5F8FA';x.fillRect(0,0,1000,1414);x.fillStyle=hc;x.fillRect(0,0,1000,200);
+  x.fillStyle='#fff';x.font='64px GB';x.textAlign='center';x.direction='rtl';x.fillText('ملصق '+String(n+1).padStart(2,'0'),500,118);
+  x.font='30px GR';x.fillStyle='rgba(255,255,255,.85)';x.fillText('نموذج مؤقت إلى أن يصل الملصق',500,168);
+  const bl=(X,Y,w,h,col)=>{x.fillStyle=col;x.fillRect(X,Y,w,h)};
+  for(let col=0;col<2;col++){const X=50+col*475;let Y=250;
+    bl(X,Y,425,34,hc);Y+=60;for(let i=0;i<6;i++){bl(X,Y,i==5?260:425,14,'#C3D1DA');Y+=30}
+    Y+=14;bl(X,Y,425,220,col?'#D7EAF4':'#D4EFE4');
+    if(col){x.strokeStyle=hc;x.lineWidth=7;x.beginPath();x.moveTo(X+25,Y+185);for(let k=0;k<8;k++)x.lineTo(X+25+k*53,Y+185-((k*37+n*13)%130));x.stroke()}
+    else{for(let k=0;k<5;k++){const h=50+((k*29+n*17)%140);bl(X+35+k*78,Y+210-h,50,h,hc)}}
+    Y+=250;bl(X,Y,425,34,hc);Y+=60;for(let i=0;i<7;i++){bl(X,Y,i==6?200:425,14,'#C3D1DA');Y+=30}
+    Y+=14;bl(X,Y,425,200,'#E6EEF2');Y+=230;for(let i=0;i<5;i++){bl(X,Y,i==4?230:425,14,'#C3D1DA');Y+=30}}
+  bl(0,1350,1000,64,hc);return c;
+}
+function loadImg(src){return new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src;})}
+const SRC=[],FULL=[];
+{let done=0;await Promise.all(POSTERS.map(async(p,i)=>{const im=p.thumb?await loadImg(p.thumb):null;SRC[i]=im||sampleCanvas(i);done++;$('go').textContent=`جارٍ تجهيز القاعة… ${done} من ${N}`;}));}
+const srcURL=i=>SRC[i] instanceof HTMLCanvasElement?SRC[i].toDataURL('image/jpeg',.9):SRC[i].src;
+
+/* ---------- المشهد ---------- */
+const W=()=>innerWidth,H=()=>innerHeight;
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:!mobile,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));R.setSize(W(),H(),false);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;
+const S=new THREE.Scene();S.background=new THREE.Color('#081322');S.fog=new THREE.Fog('#081322',16,40);
+const cam=new THREE.PerspectiveCamera(70,W()/H(),.1,100);
+S.add(new THREE.HemisphereLight('#9fd8ff','#0b1726',.9));
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const RR=10.5,A0=1.35;               // نصف قطر القاعة، وزاوية أول وآخر ملصق
+const ang=i=>A0-(2*A0)*i/(N-1);       // 01 على اليمين
+const ppos=i=>V(Math.sin(ang(i))*RR,0,-Math.cos(ang(i))*RR);
+
+function tex(canvas){const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();return t;}
+function glowTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  const g=x.createRadialGradient(128,60,0,128,110,150);g.addColorStop(0,'rgba(210,240,255,.28)');g.addColorStop(.45,'rgba(143,211,244,.09)');g.addColorStop(1,'rgba(143,211,244,0)');
+  x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);}
+function numCanvas(n,hot){const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
+  x.fillStyle=hot?'rgba(59,170,128,.95)':'rgba(9,22,38,.92)';x.beginPath();x.roundRect(28,14,200,100,50);x.fill();
+  x.strokeStyle='rgba(155,227,196,.95)';x.lineWidth=4;x.stroke();
+  x.font='84px GB';x.fillStyle=hot?'#fff':'#C8F5E2';x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(59,170,128,.9)';x.shadowBlur=hot?0:18;
+  x.fillText(String(n).padStart(2,'0'),128,72);return c;}
+const GT=glowTex();
+const posters=[],hitList=[];
+for(let i=0;i<N;i++){
+  const g=new THREE.Group();g.position.copy(ppos(i));g.rotation.y=-ang(i);S.add(g);
+  const glow=new THREE.Mesh(new THREE.PlaneGeometry(3,3.9),new THREE.MeshBasicMaterial({map:GT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));glow.position.set(0,2.35,.01);g.add(glow);
+  const src=SRC[i],ar=src.height/src.width,ph=1.7,pw=Math.min(1.35,ph/ar);
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(pw+.16,ph+.16,.06),new THREE.MeshStandardMaterial({color:'#1C3A55',roughness:.4,metalness:.3,emissive:'#3BAA80',emissiveIntensity:0}));frame.position.set(0,1.95,.04);g.add(frame);
+  const pm=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:tex(src),toneMapped:false,color:new THREE.Color(.92,.92,.92)}));pm.position.set(0,1.95,.08);g.add(pm);
+  const nc=[numCanvas(i+1,false),numCanvas(i+1,true)].map(tex);
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(.9,.45),new THREE.MeshBasicMaterial({map:nc[0],transparent:true,toneMapped:false}));plate.position.set(0,3.2,.03);g.add(plate);
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.7,.04,.12),new THREE.MeshBasicMaterial({color:'#E8FAFF'}));lamp.position.set(0,3.62,.16);g.add(lamp);
+  pm.userData.i=frame.userData.i=plate.userData.i=i;hitList.push(pm,frame,plate);
+  posters.push({g,frame,pm,plate,nc,glow});
+}
+// الجدار المقوس
+{const seg=72,span=3.5;for(let k=0;k<seg;k++){const a=-span/2+span*(k+.5)/seg;const w=2*(RR+.05)*Math.sin(span/seg/2)*1.03;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,5.4),new THREE.MeshStandardMaterial({color:'#132A43',roughness:.85}));
+  m.position.set(Math.sin(a)*(RR+.05),2.7,-Math.cos(a)*(RR+.05));m.rotation.y=-a;S.add(m);}}
+// الأرضية اللامعة والسقف
+const fl=new Reflector(new THREE.PlaneGeometry(80,80),{textureWidth:Math.round(W()*(mobile?.5:.8)),textureHeight:Math.round(H()*(mobile?.5:.8)),color:'#5f7f95'});fl.rotation.x=-Math.PI/2;S.add(fl);
+const tint=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshBasicMaterial({color:'#0A1828',transparent:true,opacity:.84}));tint.rotation.x=-Math.PI/2;tint.position.y=.005;S.add(tint);
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshBasicMaterial({color:'#0A1726'}));ceil.rotation.x=Math.PI/2;ceil.position.y=5.4;S.add(ceil);
+
+// اسم الحدث فوق الملصقات على الجدار المقوّس
+{const c=document.createElement('canvas');c.width=4096;c.height=440;const x=c.getContext('2d');
+ x.textAlign='center';const g=x.createLinearGradient(900,0,3200,0);g.addColorStop(0,'#FFFFFF');g.addColorStop(.55,'#9BE3C4');g.addColorStop(1,'#8FD3F4');
+ x.direction='rtl';x.font='96px GR';x.fillStyle='#C9D6DE';x.fillText('البحث العلمي في التمريض',2048,118);
+ x.font='210px GB';x.fillStyle=g;x.shadowColor='rgba(59,170,128,.85)';x.shadowBlur=40;x.fillText('نحو جيل باحث ومبتكر',2048,340);
+ const t=tex(c);t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;
+ const span=1.3,band=new THREE.Mesh(new THREE.CylinderGeometry(RR-.04,RR-.04,1.45,96,1,true,Math.PI-span/2,span),new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,side:THREE.BackSide,depthWrite:false}));
+ band.position.y=4.62;S.add(band);}
+/* ---------- ملامح بهو المستشفى ---------- */
+const imgTex=src=>{const t=new THREE.TextureLoader().load(src);t.colorSpace=THREE.SRGBColorSpace;return t;};
+// ألواح إضاءة السقف المربعة
+{const pm=new THREE.MeshBasicMaterial({color:new THREE.Color(.42,.5,.58)});const fm=new THREE.MeshBasicMaterial({color:'#1A3047'});
+ for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=3;gz++){const x=gx*2.1,z=gz*2.1-1;if(Math.hypot(x,z)>RR-1.6)continue;
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(1.32,1.32),fm);f.rotation.x=Math.PI/2;f.position.set(x,5.39,z);S.add(f);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.05),pm);p.rotation.x=Math.PI/2;p.position.set(x,5.385,z);S.add(p);}}
+// درابزين المستشفى على الجدار
+{const pts=[];for(let k=0;k<=160;k++){const a=1.75-3.5*k/160;pts.push(V(Math.sin(a)*(RR-.12),.92,-Math.cos(a)*(RR-.12)));}
+ const rm=new THREE.MeshStandardMaterial({color:'#D9E4EA',roughness:.35,metalness:.2});
+ S.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),320,.035,10,false),rm));
+ for(let k=0;k<=24;k++){const a=1.75-3.5*k/24;const b=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.12),rm);b.position.set(Math.sin(a)*(RR-.07),.92,-Math.cos(a)*(RR-.07));b.rotation.y=-a;S.add(b);}}
+// خطوط إرشاد الأرضية
+for(const [r,c] of [[RR-1.4,'#3BAA80'],[RR-1.62,'#119AD7']]){const pts=[];for(let k=0;k<=120;k++){const a=1.7-3.4*k/120;pts.push(V(Math.sin(a)*r,.012,-Math.cos(a)*r));}
+ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,.06,4,false),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(1.6)}));m.scale.y=.12;S.add(m);}
+// لوحات إرشاد معلّقة
+function signCanvas(a,b){const c=document.createElement('canvas');c.width=1024;c.height=300;const x=c.getContext('2d');
+ x.fillStyle='#0E2236';x.beginPath();x.roundRect(4,4,1016,292,28);x.fill();x.strokeStyle='rgba(155,227,196,.7)';x.lineWidth=5;x.stroke();
+ x.fillStyle='#3BAA80';x.fillRect(4,236,1016,8);
+ x.textAlign='center';x.fillStyle='#fff';x.font='64px GB';x.fillText(a,512,112);
+ x.fillStyle='#9BE3C4';x.font='88px GB';x.direction='ltr';x.fillText(b,512,210);return c;}
+[[2,'Posters','01 — 05'],[12,'Posters','11 — 15']].forEach(([pi,t,r])=>{
+ const a=ang(pi),rr=RR-3.2,g=new THREE.Group();g.position.set(Math.sin(a)*rr,3.55,-Math.cos(a)*rr);g.rotation.y=-a;S.add(g);
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.65),new THREE.MeshBasicMaterial({map:tex(signCanvas(t,r)),toneMapped:false,side:THREE.DoubleSide}));g.add(sg);
+ for(const sx of [-.85,.85]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,1.55,4),new THREE.MeshBasicMaterial({color:'#7F93A3'}));w.position.set(sx,1.1,0);g.add(w);}});
+// مكتب الاستقبال في الوسط
+{const g=new THREE.Group();g.position.set(0,0,.6);S.add(g);const r=1.7,t0=-1.15,tl=2.3;
+ const front=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1.02,64,1,true,t0,tl),new THREE.MeshStandardMaterial({color:'#16304A',roughness:.35,metalness:.2,side:THREE.DoubleSide}));front.position.y=.51;g.add(front);
+ const top=new THREE.Mesh(new THREE.RingGeometry(r-.5,r+.06,64,1,-Math.PI/2+t0,tl),new THREE.MeshStandardMaterial({color:'#EEF4F7',roughness:.25,side:THREE.DoubleSide}));top.rotation.x=-Math.PI/2;top.position.y=1.03;g.add(top);
+ const arc=(rad,y)=>{const p=[];for(let k=0;k<=60;k++){const th=t0+tl*k/60;p.push(V(rad*Math.sin(th),y,rad*Math.cos(th)));}return new THREE.CatmullRomCurve3(p);};
+ g.add(new THREE.Mesh(new THREE.TubeGeometry(arc(r+.01,.06),120,.02,6,false),new THREE.MeshBasicMaterial({color:new THREE.Color(.3,1.3,.85)})));
+ g.add(new THREE.Mesh(new THREE.TubeGeometry(arc(r+.035,1.0),120,.012,6,false),new THREE.MeshBasicMaterial({color:new THREE.Color(.6,1.1,1.3)})));
+ const lg=new THREE.Mesh(new THREE.PlaneGeometry(.62,.56),new THREE.MeshBasicMaterial({map:imgTex('nursing-white.png'),transparent:true,toneMapped:false}));lg.position.set(0,.56,r+.02);g.add(lg);}
+// مقاعد الانتظار
+{const sm=new THREE.MeshStandardMaterial({color:'#C9D6DE',roughness:.5}),lm=new THREE.MeshStandardMaterial({color:'#5E7385',roughness:.4,metalness:.4});
+ [-.95,-.32,.32,.95].forEach(a=>{const rr=RR-3.3,g=new THREE.Group();g.position.set(Math.sin(a)*rr,0,-Math.cos(a)*rr);g.rotation.y=-a;S.add(g);
+  for(let k=-1;k<=1;k++){const st=new THREE.Mesh(new THREE.BoxGeometry(.52,.07,.5),sm);st.position.set(k*.56,.46,0);g.add(st);
+   const bk=new THREE.Mesh(new THREE.BoxGeometry(.52,.42,.06),sm);bk.position.set(k*.56,.7,.26);bk.rotation.x=-.12;g.add(bk);}
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(1.75,.05,.08),lm);beam.position.set(0,.38,0);g.add(beam);
+  for(const lx of [-.7,.7]){const l=new THREE.Mesh(new THREE.BoxGeometry(.05,.38,.4),lm);l.position.set(lx,.19,0);g.add(l);}});}
+// خط النبض على الجدار
+const gs=(d,w)=>Math.exp(-(d*d)/(2*w*w));
+const pulsePts=[];{const n=900,span=3.5;for(let k=0;k<=n;k++){const a=span/2-span*k/n;const L=(span*k/n)*RR;const s=L%2.2;
+  const y=.05*gs(s-.9,.04)-.06*gs(s-1.08,.015)+.32*gs(s-1.12,.018)-.1*gs(s-1.17,.018)+.08*gs(s-1.45,.06);
+  pulsePts.push(V(Math.sin(a)*(RR-.03),.45+y,-Math.cos(a)*(RR-.03)));}}
+const pcurve=new THREE.CatmullRomCurve3(pulsePts,false,'catmullrom',0);
+S.add(new THREE.Mesh(new THREE.TubeGeometry(pcurve,1800,.012,6,false),new THREE.MeshBasicMaterial({color:new THREE.Color(.25,1.1,.7)})));
+const spark=new THREE.Sprite(new THREE.SpriteMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(230,250,255,1)');g.addColorStop(.25,'rgba(143,211,244,.7)');g.addColorStop(1,'rgba(143,211,244,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})(),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+spark.scale.set(.5,.5,1);S.add(spark);
+
+let comp=null;
+if(!mobile){comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));comp.addPass(new UnrealBloomPass(new THREE.Vector2(W(),H()),.55,.6,.82));comp.addPass(new OutputPass());}
+
+/* ---------- الكاميرا والتحكم ---------- */
+const portrait=()=>H()>W();
+const HOME=()=>portrait()?V(0,2.1,.8):V(0,2.3,7.2);
+const LIM=()=>portrait()?1.25:.75;
+let yaw=0,vyaw=0,pitch=-.06;
+const camPos=V(0,2.8,15),look=V(0,1.8,-3);
+let fly=null;           // {from,to,lfrom,lto,t0,dur,done}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function setFov(){cam.fov=portrait()?78:68;cam.aspect=W()/H();cam.updateProjectionMatrix();}
+setFov();
+function dirFrom(y,p){return V(Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));}
+function flyTo(pos,lk,dur,done){fly={from:camPos.clone(),to:pos.clone(),lfrom:look.clone(),lto:lk.clone(),t0:performance.now(),dur,done};}
+function homeLook(){return HOME().add(dirFrom(yaw,pitch).multiplyScalar(8));}
+function yawTo(i){const p=ppos(i),h=HOME();return Math.max(-LIM(),Math.min(LIM(),Math.atan2(p.x-h.x,-(p.z-h.z))));}
+
+/* ---------- التفاعل ---------- */
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+let down=null,hover=-1,cur=-1,mode='intro';
+function pick(e){mv.set(e.clientX/W()*2-1,-(e.clientY/H())*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects(hitList,false)[0];return h?h.object.userData.i:-1;}
+function setHover(i){if(i===hover)return;if(hover>=0){const p=posters[hover];p.frame.material.emissiveIntensity=0;p.plate.material.map=p.nc[0];}
+  hover=i;if(i>=0){const p=posters[i];p.frame.material.emissiveIntensity=.9;p.plate.material.map=p.nc[1];}
+  $('c').style.cursor=i>=0?'pointer':'grab';}
+const cv=$('c');
+cv.addEventListener('pointerdown',e=>{if(mode!=='hall')return;down={x:e.clientX,y:e.clientY,yaw,t:performance.now(),moved:false};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{
+  if(mode!=='hall')return;
+  if(down){const dx=e.clientX-down.x;if(Math.abs(dx)>6)down.moved=true;const ny=down.yaw-dx*.0042;vyaw=(ny-yaw);yaw=Math.max(-LIM(),Math.min(LIM(),ny));$('tip').style.opacity=0;return;}
+  if(e.pointerType==='mouse'){const i=pick(e);setHover(i);const tp=$('tip');if(i>=0){tp.textContent='ملصق '+String(i+1).padStart(2,'0');tp.style.left=e.clientX+'px';tp.style.top=e.clientY+'px';tp.style.opacity=1;}else tp.style.opacity=0;}
+});
+cv.addEventListener('pointerup',e=>{if(mode!=='hall'||!down)return;const moved=down.moved;down=null;if(!moved){const i=pick(e);if(i>=0)open(i);}});
+cv.addEventListener('wheel',e=>{if(mode!=='hall')return;yaw=Math.max(-LIM(),Math.min(LIM(),yaw+(e.deltaX||e.deltaY)*.0012));},{passive:true});
+
+// شريط الأرقام: 01 على اليمين
+$('strip').innerHTML=POSTERS.map((p,i)=>`<button data-i="${i}" aria-label="ملصق ${i+1}">${String(i+1).padStart(2,'0')}</button>`).join('');
+$('strip').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&mode==='hall')open(+b.dataset.i);});
+$('strip').addEventListener('mouseover',e=>{const b=e.target.closest('button');if(b&&mode==='hall'){yawGoal=yawTo(+b.dataset.i);}});
+let yawGoal=null;
+
+function fill(i){
+  const p=POSTERS[i];
+  $('fnum').textContent=`Poster ${String(i+1).padStart(2,'0')} of ${N}`;
+  $('ftitle').textContent=p.title;const tag=(el,t)=>{el.replaceChildren(...t.split(/\s*•\s*/).filter(Boolean).map(n=>{const sp=document.createElement('span');sp.textContent=n;return sp;}));};tag($('fst'),p.students);tag($('fsu'),p.supervisor);$('fab').textContent=p.abstract;
+  $('fnote').textContent=p.sample?'Sample placeholder.':'';
+  const full=p.img,th=p.thumb||srcURL(i);$('pimg').src=FULL[i]?full:th;if(full&&!FULL[i]){const im=new Image();im.onload=()=>{FULL[i]=1;if(cur===i)$('pimg').src=full;};im.src=full;}$('pimg').alt='الملصق رقم '+(i+1)+': '+p.title;resetZoom();
+  document.querySelectorAll('#strip button').forEach((b,k)=>b.classList.toggle('on',k===i));
+}
+function open(i){
+  cur=i;mode='fly';setHover(-1);$('tip').style.opacity=0;
+  const p=ppos(i),n=V(-p.x,0,-p.z).normalize();const to=p.clone().add(n.multiplyScalar(3.4));to.y=1.95;
+  fill(i);flyTo(to,V(p.x,1.95,p.z),650,null);
+  setTimeout(()=>{document.body.classList.add('focus');$('fo').setAttribute('aria-hidden','false');['x','pr','nx'].forEach(k=>$(k).style.display='flex');mode='focus';$('x').focus({preventScroll:true});},300);
+}
+function go(d){if(mode!=='focus')return;cur=(cur+d+N)%N;const p=ppos(cur),n=V(-p.x,0,-p.z).normalize();const to=p.clone().add(n.multiplyScalar(3.4));to.y=1.95;camPos.copy(to);look.set(p.x,1.95,p.z);
+  fill(cur);}
+function close(){if(mode!=='focus')return;document.body.classList.remove('focus');$('fo').setAttribute('aria-hidden','true');['x','pr','nx'].forEach(k=>$(k).style.display='none');
+  yaw=yawTo(cur);mode='fly';flyTo(HOME(),homeLook(),900,()=>{mode='hall';});
+  document.querySelectorAll('#strip button').forEach(b=>b.classList.remove('on'));}
+$('x').onclick=close;$('nx').onclick=()=>go(1);$('pr').onclick=()=>go(-1);
+addEventListener('keydown',e=>{if(mode==='focus'){if(e.key==='Escape')close();if(e.key==='ArrowLeft')go(1);if(e.key==='ArrowRight')go(-1);}
+  else if(mode==='hall'){if(e.key==='ArrowLeft')yawGoal=Math.max(-LIM(),yaw-.2);if(e.key==='ArrowRight')yawGoal=Math.min(LIM(),yaw+.2);}});
+
+// تكبير الملصق
+const pv=$('pv'),pim=$('pimg');let z=1,tx=0,ty=0,pd=null,pinch=null;
+function apply(){pim.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;pv.classList.toggle('z',z>1);}
+function resetZoom(){z=1;tx=ty=0;apply();}
+function zoomBy(f){z=Math.min(5,Math.max(1,z*f));if(z===1){tx=ty=0}apply();}
+$('zi').onclick=e=>{e.stopPropagation();zoomBy(1.5)};$('zo').onclick=e=>{e.stopPropagation();zoomBy(1/1.5)};
+pv.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15);},{passive:false});
+pv.addEventListener('dblclick',()=>{z>1?resetZoom():(z=2.4,apply());});
+const pts=new Map();
+pv.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});pv.setPointerCapture(e.pointerId);pv.classList.add('drag');
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z};}else pd={x:e.clientX-tx,y:e.clientY-ty};});
+pv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];z=Math.min(5,Math.max(1,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));if(z===1)tx=ty=0;apply();}
+  else if(pd&&z>1){tx=e.clientX-pd.x;ty=e.clientY-pd.y;apply();}});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size){pd=null;pv.classList.remove('drag');}};
+pv.addEventListener('pointerup',up);pv.addEventListener('pointercancel',up);
+
+// الدخول
+$('go').disabled=false;$('go').textContent='الدخول إلى المعرض';
+$('go').onclick=()=>{$('intro').classList.add('gone');mode='fly';flyTo(HOME(),homeLook(),2200,()=>{mode='hall';preload();});};
+async function preload(){for(let i=0;i<N;i++){if(FULL[i]||!POSTERS[i].img)continue;await new Promise(r=>{const im=new Image();im.onload=()=>{FULL[i]=1;r();};im.onerror=r;im.src=POSTERS[i].img;});}}
+
+addEventListener('resize',()=>{R.setSize(W(),H(),false);comp&&comp.setSize(W(),H());setFov();if(mode==='hall'){camPos.copy(HOME());yaw=Math.max(-LIM(),Math.min(LIM(),yaw));}});
+
+/* ---------- الحلقة ---------- */
+const clock=new THREE.Clock();
+function frame(){
+  const t=clock.getElapsedTime(),now=performance.now();
+  if(fly){const k=Math.min(1,(now-fly.t0)/fly.dur),e=ease(k);camPos.lerpVectors(fly.from,fly.to,e);look.lerpVectors(fly.lfrom,fly.lto,e);if(k>=1){const d=fly.done;fly=null;d&&d();}}
+  else if(mode==='hall'){
+    if(yawGoal!==null){yaw+=(yawGoal-yaw)*.08;if(Math.abs(yawGoal-yaw)<.002)yawGoal=null;}
+    else if(!down&&Math.abs(vyaw)>.0005){yaw=Math.max(-LIM(),Math.min(LIM(),yaw+vyaw));vyaw*=.9;}
+    camPos.copy(HOME());look.copy(camPos).add(dirFrom(yaw,pitch+Math.sin(t*.35)*.008).multiplyScalar(8));
+  }
+  cam.position.copy(camPos);cam.lookAt(look);
+  const u=(t*.045)%1;spark.position.copy(pcurve.getPointAt(1-u));spark.material.opacity=.9;
+  if(mode!=='focus'||fly){comp?comp.render():R.render(S,cam);}
+  requestAnimationFrame(frame);
+}
+frame();
+window.__ready=true;
+}
+</script>
+</body>
+</html>
