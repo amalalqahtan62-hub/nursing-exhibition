@@ -53,6 +53,18 @@ body.focus .top,body.focus .strip,body.focus .hint{opacity:0;pointer-events:none
 .hint{position:fixed;left:0;right:0;bottom:calc(clamp(14px,2.4vw,26px) + 74px);text-align:center;font-size:15px;color:#C9D6DE;z-index:3;pointer-events:none;transition:opacity .4s}
 .tip{position:fixed;z-index:4;pointer-events:none;padding:6px 14px;border-radius:12px;font-family:GB;font-size:14px;color:#fff;opacity:0;transform:translate(-50%,-130%);transition:opacity .15s;white-space:nowrap}
 </style>
+<style>
+#snd{position:fixed;left:clamp(14px,2.4vw,26px);bottom:clamp(14px,2.4vw,26px);z-index:20;width:48px;height:48px;border-radius:50%;display:none;align-items:center;justify-content:center;color:#fff;transition:opacity .3s}
+#snd.on{display:flex}
+#snd svg{width:22px;height:22px}
+#snd .w{transition:opacity .25s}
+#snd.muted .w{opacity:0}
+#snd .m{opacity:0;transition:opacity .25s}
+#snd.muted .m{opacity:1}
+#snd:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+</style>
+<audio id="bgm" src="museum.mp3" loop preload="auto"></audio>
+<button id="snd" class="glass" aria-label="كتم الموسيقى" title="الموسيقى"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <p class="hint" id="hint">اختر أي ملصق لعرضه، أو اسحب لتتجول في القاعة</p>
 <div class="strip"><nav class="glass" id="strip" aria-label="أرقام الملصقات"></nav></div>
 <div class="tip glass" id="tip"></div>
@@ -475,7 +487,19 @@ pv.addEventListener('pointerup',up);pv.addEventListener('pointercancel',up);
 
 // الدخول
 $('go').disabled=false;$('go').textContent='الدخول إلى المعرض';
-$('go').onclick=()=>{$('intro').classList.add('gone');mode='fly';flyTo(HOME(),homeLook(),2200,()=>{mode='hall';preload();});};
+/* background music: starts with the enter button, ducks while a poster is open */
+const BGM={el:$('bgm'),ctx:null,g:null,muted:false,base:.42,duck:.12};
+function bgmLevel(){return BGM.muted?0:(document.body.classList.contains('focus')?BGM.duck:BGM.base);}
+function bgmRamp(v,s){if(!BGM.g)return;const t=BGM.ctx.currentTime;BGM.g.gain.cancelScheduledValues(t);BGM.g.gain.setValueAtTime(BGM.g.gain.value,t);BGM.g.gain.linearRampToValueAtTime(v,t+s);}
+function bgmStart(){try{const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC&&!BGM.ctx){BGM.ctx=new AC();const src=BGM.ctx.createMediaElementSource(BGM.el);BGM.g=BGM.ctx.createGain();BGM.g.gain.value=0;src.connect(BGM.g).connect(BGM.ctx.destination);}
+  BGM.ctx&&BGM.ctx.resume();const p=BGM.el.play();p&&p.catch(()=>{});
+  if(BGM.g)bgmRamp(bgmLevel(),3);else BGM.el.volume=BGM.base;$('snd').classList.add('on');}catch(e){}}
+new MutationObserver(()=>bgmRamp(bgmLevel(),.8)).observe(document.body,{attributes:true,attributeFilter:['class']});
+$('snd').onclick=()=>{BGM.muted=!BGM.muted;$('snd').classList.toggle('muted',BGM.muted);$('snd').setAttribute('aria-label',BGM.muted?'تشغيل الموسيقى':'كتم الموسيقى');
+  if(!BGM.muted&&BGM.el.paused)bgmStart();if(BGM.g)bgmRamp(bgmLevel(),.5);else BGM.el.muted=BGM.muted;};
+document.addEventListener('visibilitychange',()=>{if(!$('snd').classList.contains('on'))return;if(document.hidden)BGM.el.pause();else if(!BGM.muted){BGM.ctx&&BGM.ctx.resume();BGM.el.play().catch(()=>{});}});
+$('go').onclick=()=>{bgmStart();$('intro').classList.add('gone');mode='fly';flyTo(HOME(),homeLook(),2200,()=>{mode='hall';preload();});};
 async function preload(){for(let i=0;i<N;i++){if(FULL[i]||!POSTERS[i].img)continue;await new Promise(r=>{const im=new Image();im.onload=()=>{FULL[i]=1;r();};im.onerror=r;im.src=POSTERS[i].img;});}}
 
 addEventListener('resize',()=>{R.setSize(W(),H(),false);comp&&comp.setSize(W(),H());setFov();if(mode==='hall'){camPos.copy(HOME());yaw=Math.max(-LIM(),Math.min(LIM(),yaw));}});
